@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Поиск по Конституции РФ</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; color: #242d33; background: #f8f7f2; font: 16px/1.55 "Source Sans 3", system-ui, sans-serif; }
+    main { width: min(100% - 40px, 680px); margin: clamp(40px, 12vh, 110px) auto; }
+    h1 { margin: 0 0 32px; border-top: 3px solid #94452e; padding-top: 24px; font: 500 clamp(32px, 6vw, 52px)/1.1 "PT Serif", Georgia, serif; }
+    label, strong { font-weight: 600; }
+    textarea { display: block; width: 100%; margin: 8px 0 14px; padding: 14px; border: 1px solid #aaa99f; border-radius: 6px; resize: vertical; font: inherit; }
+    button { border: 0; border-radius: 5px; background: #803d2a; color: white; padding: 10px 20px; font: inherit; cursor: pointer; }
+    button:disabled { opacity: .65; cursor: wait; }
+    :focus-visible { outline: 3px solid #456b89; outline-offset: 3px; }
+    #answer, blockquote { white-space: pre-wrap; overflow-wrap: anywhere; }
+    blockquote { margin: 8px 0 24px; padding-left: 16px; border-left: 2px solid #bca58b; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Поиск по Конституции РФ</h1>
+    <form>
+      <label for="question">Ваш вопрос</label>
+      <textarea id="question" rows="3" maxlength="500" required placeholder="Например, что говорит статья 29?"></textarea>
+      <button>Задать вопрос</button>
+    </form>
+    <p id="status" role="status"></p>
+    <section id="result" hidden>
+      <h2>Ответ</h2>
+      <p id="answer"></p>
+      <div id="citations"></div>
+      <small id="disclaimer"></small>
+    </section>
+  </main>
+  <script>
+    const form = document.querySelector("form");
+    const question = document.querySelector("#question");
+    const button = form.querySelector("button");
+    const status = document.querySelector("#status");
+    const result = document.querySelector("#result");
+    const citations = document.querySelector("#citations");
+
+    function renderAnswer(text) {
+      const answer = document.querySelector("#answer");
+      answer.replaceChildren();
+      const parts = text.split(/(\*\*[^*\r\n]+\*\*)/);
+      for (const [index, part] of parts.entries()) {
+        if (index % 2 === 0) {
+          answer.append(part);
+          continue;
+        }
+        const bold = document.createElement("strong");
+        bold.textContent = part.slice(2, -2);
+        answer.append(bold);
+      }
+    }
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const q = question.value.trim();
+      if (!q) {
+        question.value = "";
+        question.reportValidity();
+        return;
+      }
+
+      button.disabled = true;
+      result.hidden = true;
+      citations.replaceChildren();
+      status.textContent = "Ищем ответ…";
+      try {
+        const response = await fetch("/api/v1/ask", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ q })
+        });
+        if (!response.ok) throw new Error(`API вернул ошибку ${response.status}.`);
+        const data = await response.json();
+        renderAnswer(data.answer || "");
+        for (const citation of data.citations) {
+          const ref = document.createElement("strong");
+          ref.textContent = citation.ref;
+          const quote = document.createElement("blockquote");
+          quote.textContent = citation.quote;
+          citations.append(ref, quote);
+        }
+        document.querySelector("#disclaimer").textContent = data.answer ? "" : data.disclaimer;
+        result.hidden = false;
+        status.textContent = "Поиск завершён.";
+      } catch (error) {
+        status.textContent = `Не удалось получить ответ. ${error.message}`;
+      } finally {
+        button.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

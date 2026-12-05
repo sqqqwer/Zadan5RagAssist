@@ -1,0 +1,14 @@
+ARG API_IMAGE=constitution-rag:cuda
+FROM ${API_IMAGE}
+
+ENV HF_HUB_OFFLINE=1 \
+    TRANSFORMERS_OFFLINE=1
+
+COPY app ./app
+COPY scripts/evaluate.py ./scripts/evaluate.py
+COPY eval/questions.csv ./eval/questions.csv
+COPY data/promts/query_rewrite.txt ./data/promts/query_rewrite.txt
+
+HEALTHCHECK NONE
+ENTRYPOINT ["python", "-m", "scripts.evaluate"]
+CMD []

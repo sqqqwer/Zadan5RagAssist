@@ -1,0 +1,46 @@
+name: constitution-rag
+
+services:
+  frontend:
+    profiles: [cpu]
+    image: caddy:2-alpine
+    ports:
+      - "127.0.0.1:5678:80"
+    volumes:
+      - ./frontend/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./frontend/index.html:/srv/index.html:ro
+    depends_on:
+      api:
+        condition: service_healthy
+
+  api:
+    profiles: [cpu]
+    image: constitution-rag:cpu
+    build:
+      context: .
+      args:
+        TORCH_VARIANT: cpu
+    env_file:
+      - path: .env
+    environment:
+      EMBEDDING_DEVICE: cpu
+      RERANKER_MODEL_DEVICE: cpu
+    ports:
+      - "127.0.0.1:${RAG_PORT:-8000}:8000"
+    depends_on:
+      qwen:
+        condition: service_healthy
+    volumes:
+      - chroma_data:/app/data/chroma
+
+  qwen:
+    profiles: [cpu]
+    image: constitution-rag-qwen:cpu
+    build:
+      context: .
+      dockerfile: Dockerfile.qwen
+    environment:
+      LLAMA_ARG_N_GPU_LAYERS: "0"
+
+volumes:
+  chroma_data:

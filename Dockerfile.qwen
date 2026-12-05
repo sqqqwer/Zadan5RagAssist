@@ -1,0 +1,17 @@
+ARG LLAMA_IMAGE=ghcr.io/ggml-org/llama.cpp:server
+FROM ${LLAMA_IMAGE}
+
+ADD --chmod=0644 --checksum=sha256:324bcc583feabe9485df2521099bf913e2613048e7aa2bdcdbfe74f1acc7531e \
+    https://huggingface.co/bartowski/Qwen_Qwen3-4B-Instruct-2507-GGUF/resolve/fff2115c14872de46d81fe9156ca48422c9398cb/Qwen_Qwen3-4B-Instruct-2507-Q6_K.gguf \
+    /models/qwen.gguf
+
+RUN groupadd -g 10001 appuser \
+    && useradd -m -u 10001 -g appuser appuser \
+    && chmod 0755 /models
+
+USER appuser
+
+HEALTHCHECK --start-period=4m --interval=10s --timeout=5s --retries=3 \
+    CMD ["curl", "-fsS", "http://127.0.0.1:8080/health"]
+
+CMD ["--model", "/models/qwen.gguf", "--alias", "qwen-rewrite", "--host", "0.0.0.0", "--port", "8080", "--ctx-size", "2048", "--parallel", "1"]

@@ -1,0 +1,50 @@
+x-nvidia: &nvidia
+  resources:
+    reservations:
+      devices:
+        - driver: nvidia
+          count: 1
+          capabilities: [gpu]
+
+services:
+  frontend:
+    profiles: !override [cuda]
+
+  api:
+    profiles: !override [cuda]
+    image: constitution-rag:cuda
+    build:
+      args:
+        TORCH_VARIANT: cu132
+    environment:
+      EMBEDDING_DEVICE: cuda
+      RERANKER_MODEL_DEVICE: cuda
+    deploy: *nvidia
+
+  qwen:
+    profiles: !override [cuda]
+    image: constitution-rag-qwen:cuda
+    build:
+      args:
+        LLAMA_IMAGE: ghcr.io/ggml-org/llama.cpp:server-cuda
+    environment:
+      LLAMA_ARG_N_GPU_LAYERS: "99"
+    deploy: *nvidia
+
+  evaluate:
+    profiles: [evaluate]
+    image: constitution-rag-eval:cuda
+    build:
+      context: .
+      dockerfile: Dockerfile.evaluate
+      args:
+        API_IMAGE: api_image
+      additional_contexts:
+        api_image: service:api
+    environment:
+      EMBEDDING_DEVICE: cuda
+      RERANKER_MODEL_DEVICE: cuda
+    depends_on:
+      qwen:
+        condition: service_healthy
+    deploy: *nvidia

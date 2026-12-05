@@ -1,0 +1,21 @@
+name: qwen-local
+
+services:
+  qwen:
+    image: constitution-rag-qwen:cuda
+    build:
+      context: .
+      dockerfile: Dockerfile.qwen
+      args:
+        LLAMA_IMAGE: ghcr.io/ggml-org/llama.cpp:server-cuda
+    environment:
+      LLAMA_ARG_N_GPU_LAYERS: "99"
+    ports:
+      - "${QWEN_BIND_IP:-0.0.0.0}:${QWEN_PORT:-8080}:8080"
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]

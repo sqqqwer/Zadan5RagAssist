@@ -1,0 +1,45 @@
+[project]
+name = "constitution-rag"
+version = "0.1.0"
+description = "Локальный поиск и ответы по тексту Конституции"
+requires-python = ">=3.11,<3.14"
+dependencies = [
+    "fastapi>=0.110",
+    "uvicorn[standard]",
+    "pydantic>=2.6",
+    "pydantic-settings>=2.2",
+    "sentence-transformers>=3.0",
+    "chromadb>=0.5",
+    "rank-bm25",
+    "torch (==2.15.0+cu132)",
+    "snowballstemmer (>=3.1.1,<4.0.0)",
+    "openai (>=3.61.0,<4.0.0)",
+]
+
+[project.optional-dependencies]
+openai = ["openai>=1.30"]
+
+[tool.poetry]
+package-mode = false
+
+[tool.poetry.group.test.dependencies]
+httpx = "*"
+pytest = "*"
+pytest-asyncio = "*"
+
+[tool.poetry.group.dev.dependencies]
+ruff = "^0.17.6"
+
+[[tool.poetry.source]]
+name = "pytorch-cu132"
+url = "https://download.pytorch.org/whl/cu132"
+priority = "explicit"
+
+[tool.poetry.dependencies]
+torch = {source = "pytorch-cu132"}
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
