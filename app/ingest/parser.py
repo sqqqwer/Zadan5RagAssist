@@ -11,11 +11,11 @@ RE_PART = re.compile(r"^(\d+)\.\s+(.+)$", re.DOTALL)
 
 @dataclass(frozen=True)
 class Unit:
-    section: str | None  # "первый" / "второй"
+    section: str | None
     chapter: int | None
     chapter_title: str | None
-    article: str | None  # "3", "67.1"
-    part: int | None  # номер части/пункта, None если нет нумерации
+    article: str | None
+    part: int | None
     text: str
 
 

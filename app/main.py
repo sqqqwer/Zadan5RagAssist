@@ -37,6 +37,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
             settings.llm_api_key.get_secret_value(),
             settings.llm_base_url,
             settings.llm_timeout,
+            max_concurrency=settings.llm_max_concurrency,
         )
         if settings.llm_enabled and settings.llm_api_key
         else None
@@ -47,6 +48,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
             "local",
             settings.rewrite_base_url,
             settings.rewrite_timeout,
+            max_concurrency=settings.rewrite_max_concurrency,
         )
         if settings.rewrite_enabled
         else None

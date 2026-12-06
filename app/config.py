@@ -28,6 +28,7 @@ class Settings(BaseSettings):
     rewrite_model: str = "qwen-rewrite"
     rewrite_timeout: float = Field(default=3.0, gt=0)
     rewrite_max_tokens: int = Field(default=512, ge=1)
+    rewrite_max_concurrency: int = Field(default=1, ge=1)
 
     min_chunk_chars: int = Field(default=200, ge=1)
     max_chunk_chars: int = Field(default=900, ge=1)
@@ -43,6 +44,7 @@ class Settings(BaseSettings):
     llm_model: str = "deepseek-flash"
     llm_timeout: float = Field(default=30.0, le=120.0)
     llm_max_tokens: int = Field(default=50000, ge=1)
+    llm_max_concurrency: int = Field(default=1, ge=1)
 
     @model_validator(mode="after")
     def check_chunk_sizes(self) -> Self:
